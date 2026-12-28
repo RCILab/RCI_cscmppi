@@ -1,0 +1,31 @@
+Pass criterion, written 2026-12-28 before the first run.
+
+Trials. Seeds 0..n-1, one new controller per trial, PRNGKey(seed) instead of int(time.time()).
+Env1: K = 20, 50, 300; first the paper's 20 trials (seeds 0-19), then up to seed 99 (all reported).
+Env2: K = 300, DBSCAN on/off; first the paper's 10 (seeds 0-9), then up to seed 99.
+All parameters as in main/env1.py and main/env2.py (env2 start x = -0.85 as in the script is the primary case;
+the paper's -1.0 is a second case).
+
+Labels (one per trial)
+ collision : the authors' check: centre distance < obstacle radius + 0.1 at a step, checked with the
+             obstacle where it is at that step. The final state is checked too (the script does not).
+ goal      : util.goal_check true (0.15 m and 0.25 rad) and no collision.
+ timeout   : neither after 1500 steps (45 s simulated; a direct trip needs about 300 steps).
+The script's "Time over" stop (a step > 0.1 s) is NOT applied: it depends on the computer. Step times are recorded.
+Secondary check, own code in float64 from the logged states: penetration > 1 mm, also at 10 points between steps.
+Path length: sum of step displacements up to arrival, goal trials only, recomputed from the logged states.
+Optimal trajectory satisfaction (Env2): the 30 states rolled out from the optimal input sequence are all outside
+radius + 0.1, with 1 mm tolerance. Reported per trial (all steps satisfied; the reading compared with 100 % / 80 %)
+and per step; also with 0 and 10 mm tolerance.
+
+Checks
+ A  Env1 CSC-MPPI: 0 collisions in the 20 trials at each K, and all 20 arrive.
+ B  Env1 CSC-MPPI: mean path within 10 % of 4.766 / 4.629 / 4.476 m, and K=300 the shortest.
+ C  Env2: 0 collisions in the 10 trials for both variants.
+ D  Env2: satisfaction higher with DBSCAN than without; with DBSCAN 100 % in the 10 trials.
+ E  Standard MPPI collides more often than CSC-MPPI at every K, and the rate falls with K. The baseline is not in the
+    repository as a switch, so it is my reconstruction: E is reported but cannot decide for success.
+ Control: the same planner with neither constraint nor penalty must collide, or A and C mean nothing.
+success = A, B, C, D and the control hold. partial = A or C holds but another check fails. failed = otherwise.
+The larger samples (100 trials) are reported with Wilson 95 % intervals; if they contradict the 20-trial
+result (upper or lower limit excludes the paper's value) the result is at most partial.
